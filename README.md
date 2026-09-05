@@ -96,7 +96,6 @@ Built for the BICT332  Group Project.
 
 ***
 
-Now that your repository is documented, would you like to move on to updating your Flask web application to display the "AI Flagged Review" tab for the borderline bursaries?
 
 
 
