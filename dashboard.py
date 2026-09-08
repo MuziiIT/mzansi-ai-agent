@@ -51,12 +51,24 @@ if st.button("🚀 Run Pipeline", type="primary"):
         test_batch = discovered_urls[:max_url_limit]
 
         col1, col2, col3, col4 = st.columns(4)
-        approved_metric = col1.metric("Approved", 0)
-        flagged_metric = col2.metric("Flagged", 0)
-        rejected_metric = col3.metric("Rejected", 0)
-        processed_metric = col4.metric("Total Processed", 0)
+
+        # FIX (was: `col1.metric(...)` called fresh inside the loop, which
+        # STACKED a new metric under the old one on every iteration —
+        # "Approved 0, Approved 1, Approved 2..." down the page).
+        # st.empty() creates a placeholder we can overwrite in place, so
+        # the four counters stay static at the top and tick up smoothly.
+        approved_metric = col1.empty()
+        flagged_metric = col2.empty()
+        rejected_metric = col3.empty()
+        processed_metric = col4.empty()
 
         counts = {"approved": 0, "flagged": 0, "rejected": 0, "total": 0}
+
+        # Draw the initial zeros
+        approved_metric.metric("Approved", counts["approved"])
+        flagged_metric.metric("Flagged", counts["flagged"])
+        rejected_metric.metric("Rejected", counts["rejected"])
+        processed_metric.metric("Total Processed", counts["total"])
 
         for idx, url in enumerate(test_batch):
             st.markdown(f"### 📍 Item {idx+1}: `{url}`")
@@ -142,10 +154,11 @@ if st.button("🚀 Run Pipeline", type="primary"):
 
                     status.update(label=f"Done: {verdict.upper()} ({score:.4f})", state="complete", expanded=False)
 
-            approved_metric = col1.metric("Approved", counts["approved"])
-            flagged_metric = col2.metric("Flagged", counts["flagged"])
-            rejected_metric = col3.metric("Rejected", counts["rejected"])
-            processed_metric = col4.metric("Total Processed", counts["total"])
+            # Overwrite the placeholder counters in place — no stacking
+            approved_metric.metric("Approved", counts["approved"])
+            flagged_metric.metric("Flagged", counts["flagged"])
+            rejected_metric.metric("Rejected", counts["rejected"])
+            processed_metric.metric("Total Processed", counts["total"])
             st.divider()
 
         finish_run()

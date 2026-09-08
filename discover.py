@@ -10,6 +10,14 @@ Two stages, both free:
   2. Visit each of those pages and resolve the real outbound "apply"
      link — the sponsor's own site — so testing this file directly
      shows you the actual bursary, not the aggregator's page.
+
+Merged from fix/deadline-timestamp-conversion change log:
+  §2.1  Expanded APPLY_KEYWORDS ("portal", "online application", ...)
+  §2.2  KEYWORD_PATTERN now word-boundaried (was a substring match —
+        "fund" inside "Fundi" pulled in an unrelated sponsor page)
+  §2.3  GUIDE_ARTICLE_PATTERN blacklist ("Where to find...", "tips", ...)
+  §2.4  Path-depth >= 2 filter (already present here as
+        _is_valid_bursary_path — kept as-is)
 """
 
 import re
@@ -40,8 +48,22 @@ HUB_URLS = [
 
 HUB_DOMAINS = {urlparse(u).netloc.replace("www.", "") for u in HUB_URLS}
 
+# §2.2 (fix branch): word-boundaried, more specific patterns. The old
+# r"(bursar|...|fund|...)" had no \b anchors, so "fund" matched inside
+# "Fundi" (a sponsor/platform brand) and pulled in an unrelated page.
 KEYWORD_PATTERN = re.compile(
-    r"bursar|scholarship|funding|internship-programme", re.IGNORECASE
+    r"\b(bursar(?:y|ies)|scholar(?:ship|ships)?|funding|internship[- ]programme)\b",
+    re.IGNORECASE,
+)
+
+# §2.3 (fix branch): directory sites publish SEO/keyword-targeted guide
+# articles ("Where To Find Economics Bursaries", "Your Bursary Guide")
+# that legitimately contain "bursary" and survived keyword filtering.
+# Blacklist the guide/how-to phrasing so only real postings survive.
+GUIDE_ARTICLE_PATTERN = re.compile(
+    r"(where to (find|secure|apply|get)|how to (apply|find)|"
+    r"\btips\b|\bguide\b|list of|available in|top \d+)",
+    re.IGNORECASE,
 )
 
 SKIP_PATTERN = re.compile(
@@ -53,9 +75,13 @@ SKIP_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# §2.1 (fix branch): real pages use unpredicted wording — "Application
+# link portal" (Sasol), "complete an online application form" (Old
+# Mutual, mid-sentence). Plain "apply|register" lists miss those.
 APPLY_KEYWORDS = re.compile(
     r"apply|official (site|website)|company website|visit website|"
-    r"click here|more info|read more|application (form|link)",
+    r"click here|more info|read more|application (form|link|portal)|"
+    r"online application|portal",
     re.IGNORECASE,
 )
 
@@ -72,6 +98,11 @@ REQUEST_TIMEOUT = 15
 
 
 def _is_valid_bursary_path(path: str) -> bool:
+    # §2.4 (fix branch): real individual postings are nested under a
+    # category folder (>= 2 segments, e.g. /engineering-bursaries/sasol/),
+    # while root-level pages like /fundi/ or /bursary-guide/ are single-
+    # segment info/branding pages whose anchor text carries the word
+    # "Bursaries" as part of the site's tagline.
     parts = [p for p in path.split("/") if p]
     return len(parts) >= 2
 
@@ -137,6 +168,9 @@ def _homepage_links(hub_url: str) -> set:
         text = a.get_text(strip=True) or ""
         if SKIP_PATTERN.search(href):
             continue
+        # §2.3: drop guide/how-to articles here too, not just sitemap hits
+        if GUIDE_ARTICLE_PATTERN.search(text) or GUIDE_ARTICLE_PATTERN.search(href):
+            continue
         if not (KEYWORD_PATTERN.search(text) or KEYWORD_PATTERN.search(href)):
             continue
         full_url = urljoin(hub_url, href)
@@ -152,6 +186,7 @@ def _find_listing_pages(hub_url: str) -> set:
         filtered = {
             u for u in sitemap_urls
             if not SKIP_PATTERN.search(u)
+            and not GUIDE_ARTICLE_PATTERN.search(u)   # §2.3
             and KEYWORD_PATTERN.search(u)
             and _is_valid_bursary_path(urlparse(u).path)
         }

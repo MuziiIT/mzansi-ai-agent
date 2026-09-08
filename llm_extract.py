@@ -12,9 +12,15 @@ client = genai.Client(api_key=GEMINI_API_KEY)
 
 AGGREGATOR_DOMAINS = ("zabursaries.co.za", "allbursaries.co.za")
 
+# Ported from fix/deadline-timestamp-conversion change log (§2.1):
+# real pages use wording like "Application link portal" (Sasol) and
+# "complete an online application form" (Old Mutual), so plain
+# "apply|register" keyword lists miss them. Added: online application,
+# application portal/link/form, and "portal".
 APPLY_KEYWORDS = re.compile(
     r"apply|official (site|website)|company website|visit website|"
-    r"click here|more info|application (form|link)",
+    r"click here|more info|application (form|link|portal)|online application|"
+    r"portal",
     re.IGNORECASE,
 )
 
