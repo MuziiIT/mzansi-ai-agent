@@ -1,0 +1,279 @@
+{
+  "started_at": "2026-09-07T21:10:35.660070+00:00",
+  "updated_at": "2026-09-07T21:37:48.076464+00:00",
+  "finished": false,
+  "events": [
+    {
+      "timestamp": "2026-09-07T21:10:35.663502+00:00",
+      "stage": "discover",
+      "status": "info",
+      "message": "Starting discovery run",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:10:35.665778+00:00",
+      "stage": "discover",
+      "status": "info",
+      "message": "Checking hub: https://allbursaries.co.za/",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:10:38.666647+00:00",
+      "stage": "discover",
+      "status": "success",
+      "message": "Sitemap: 274 bursary-like pages on https://allbursaries.co.za/",
+      "data": {
+        "hub": "https://allbursaries.co.za/",
+        "count": 274
+      }
+    },
+    {
+      "timestamp": "2026-09-07T21:10:38.669301+00:00",
+      "stage": "discover",
+      "status": "info",
+      "message": "Checking hub: https://www.zabursaries.co.za/",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:10:53.490523+00:00",
+      "stage": "discover",
+      "status": "success",
+      "message": "Sitemap: 1796 bursary-like pages on https://www.zabursaries.co.za/",
+      "data": {
+        "hub": "https://www.zabursaries.co.za/",
+        "count": 1796
+      }
+    },
+    {
+      "timestamp": "2026-09-07T21:10:53.493719+00:00",
+      "stage": "discover",
+      "status": "info",
+      "message": "Capped run to 150 of 2070 listing pages",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:10:53.495773+00:00",
+      "stage": "discover",
+      "status": "info",
+      "message": "Resolving outbound links for 150 listing pages",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:01.986379+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/blog/motivational-letter-for-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:03.752757+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/computer-science/huawei-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:07.946569+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/education-teaching/naptosa-teaching-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:09.234635+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/engineering/aveng-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:11.995355+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/engineering/general-electric-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:12.372337+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/engineering/gibela-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:12.513781+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/engineering/hulamin-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:14.747869+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/engineering/merseta-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:15.254586+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/engineering/murray-roberts-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:15.586248+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/engineering/power-construction-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:18.608182+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/engineering/sasol-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:18.803719+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/engineering/siemens-energy-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:11:20.325919+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "No outbound link found, skipped: https://allbursaries.co.za/engineering/tharisa-bursary",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:12:14.131977+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://barloworld.com/careers/barloworld-scholarship/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:13:34.572164+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://barloworld.com/careers/barloworld-scholarship/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:14:04.486616+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://agrimanage.co.za/maize-trust-bursary-application/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:17:11.604381+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://bbdsoftware.com/jobs/bursary-programme-sa26/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:18:23.956098+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://bbdsoftware.com/jobs/bursary-programme-sa26/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:18:30.614967+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://agtech.nwk.co.za/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:22:11.294093+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://bdo.mcidirecthire.com/bursary/external/currentopportunities: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:23:00.676088+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://apply.agsa.co.za/bursary/application: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:23:15.608949+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://bsp.fundi.co.za/PublicOpportunities/Details?id=86: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:27:01.307431+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://bsp.fundi.co.za/PublicOpportunities/Details?id=86: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:27:58.656457+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://bakerhughesbursary.co.za/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:28:08.827161+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://bursaryconnect.csir.co.za/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:31:44.495966+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://bursaryconnect.csir.co.za/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:32:31.211715+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://capitecbursary.auraams.app/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:32:52.746497+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://barloworld.com/careers/barloworld-scholarship/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:35:51.570931+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://capitecbursary.auraams.app/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:37:29.251000+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://careers.concor.co.za/applicant/index.php?controller=Page&name=bursaries: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-09-07T21:37:48.075575+00:00",
+      "stage": "discover",
+      "status": "warning",
+      "message": "Dedup check failed for https://bbdsoftware.com/jobs/bursary-programme-sa26/: Timeout of 300.0s exceeded, last exception: 503 Getting metadata from plugin failed with error: ('invalid_grant: Invalid JWT Signature.', {'error': 'invalid_grant', 'error_description': 'Invalid JWT Signature.'})",
+      "data": {}
+    }
+  ]
+}
