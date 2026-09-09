@@ -1,10 +1,5 @@
 """
 config.py — centralized configuration for the Mzansi Bursaries AI pipeline.
-
-Import from here instead of scattering magic numbers, thresholds, and
-secret-loading logic across individual files. Fails fast with a clear
-message if a required secret is missing, instead of a confusing crash
-three files deep.
 """
 
 import os
@@ -46,23 +41,20 @@ FLAGGED_MAX = float(os.getenv("FLAGGED_MAX", "0.60"))
 HUB_URLS = [
     "https://allbursaries.co.za/",
     "https://www.zabursaries.co.za/",
+    "https://mybursaries.com/",
 ]
 DEFAULT_LISTING_LIMIT = int(os.getenv("DEFAULT_LISTING_LIMIT", "150"))
 RESOLVE_WORKERS = int(os.getenv("RESOLVE_WORKERS", "8"))
 
 # --- Pipeline mode -----------------------------------------------------------
-# Defaults to live (writes to Firestore). Override with DRY_RUN=true in .env
-# for a throwaway test run without touching the database.
-DRY_RUN = os.getenv("DRY_RUN", "false").strip().lower() == "true"
+# SAFE BY DEFAULT: if DRY_RUN is not set at all in .env, this now defaults
+# to True (no Firestore writes). You must explicitly set DRY_RUN=false in
+# .env, OR pass --live on the command line, to actually push to production.
+DRY_RUN = os.getenv("DRY_RUN", "true").strip().lower() == "true"
 
 # --- Gemini model + quota safety --------------------------------------------
 
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
-
-# Free-tier quotas are often capped low (you hit a 20/day wall in testing).
-# Set this comfortably under your actual plan's daily limit so the pipeline
-# stops cleanly and tells you why, instead of burning retries against a
-# wall it can't see. Adjust via .env if your plan/limit changes.
 GEMINI_DAILY_REQUEST_BUDGET = int(os.getenv("GEMINI_DAILY_REQUEST_BUDGET", "18"))
 
 # --- Logging -----------------------------------------------------------------

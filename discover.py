@@ -12,11 +12,11 @@ Two stages, both free:
      shows you the actual bursary, not the aggregator's page.
 
 Merged from fix/deadline-timestamp-conversion change log:
-  §2.1  Expanded APPLY_KEYWORDS ("portal", "online application", ...)
-  §2.2  KEYWORD_PATTERN now word-boundaried (was a substring match —
+  2.1  Expanded APPLY_KEYWORDS ("portal", "online application", ...)
+  2.2  KEYWORD_PATTERN now word-boundaried (was a substring match —
         "fund" inside "Fundi" pulled in an unrelated sponsor page)
-  §2.3  GUIDE_ARTICLE_PATTERN blacklist ("Where to find...", "tips", ...)
-  §2.4  Path-depth >= 2 filter (already present here as
+  2.3  GUIDE_ARTICLE_PATTERN blacklist ("Where to find...", "tips", ...)
+  2.4  Path-depth >= 2 filter (already present here as
         _is_valid_bursary_path — kept as-is)
 """
 
@@ -75,7 +75,7 @@ SKIP_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-# §2.1 (fix branch): real pages use unpredicted wording — "Application
+# 2.1 (fix branch): real pages use unpredicted wording — "Application
 # link portal" (Sasol), "complete an online application form" (Old
 # Mutual, mid-sentence). Plain "apply|register" lists miss those.
 APPLY_KEYWORDS = re.compile(

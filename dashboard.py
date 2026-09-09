@@ -1,9 +1,18 @@
+"""
+dashboard.py — Streamlit UI for the Mzansi Bursaries AI agent.
+
+This file does NOT re-implement any pipeline logic. Every URL is processed
+by calling ai_pipeline.process_one_url() -- the exact same function the
+headless `python ai_pipeline.py` run uses. This file's only job is to
+render the outcome dict that function returns. If the pipeline's actual
+behavior ever changes, it only needs to change in ai_pipeline.py -- this
+dashboard automatically stays in sync.
+"""
+
 import streamlit as st
+
+from ai_pipeline import process_one_url
 from discover import discover_urls
-from scraper import scrape_bursary_page
-from classifier import get_scam_probability, get_verdict
-from llm_extract import extract_fields
-from firestore_client import bursary_exists, push_bursary, log_rejected
 from progress_logger import start_run, log_event, finish_run
 
 st.set_page_config(
@@ -30,6 +39,93 @@ st.sidebar.caption(
     "so live_dashboard.html shows the same run if you have it open."
 )
 
+# --- Outcome -> UI rendering (display-only, no pipeline decisions here) ---
+
+OUTCOME_LABELS = {
+    "duplicate": ("ℹ️", "Already in Firestore — skipped."),
+    "unsupported": ("⚠️", "Unsupported content on this page — skipped."),
+    "scrape_failed": ("❌", "Scraping failed."),
+    "rejected": ("🚫", "Rejected by the scam classifier."),
+    "quota_exhausted": ("⏳", "Gemini daily quota exhausted — skipped."),
+    "extraction_failed": ("⚠️", "Extraction produced no usable data — skipped."),
+    "expired": ("📅", "Deadline already passed — skipped."),
+    "dry_run": ("🔒", "Dry run — not written to Firestore."),
+    "published": ("✅", "Published to Firestore."),
+}
+
+
+def render_result(container, result: dict):
+    outcome = result["outcome"]
+    icon, label = OUTCOME_LABELS.get(outcome, ("❓", outcome))
+
+    if result["score"] is not None:
+        verdict = result["verdict"]
+        score = result["score"]
+        if verdict == "approved":
+            container.success(f"Verdict: **APPROVED** | Scam Score: `{score:.4f}`")
+        elif verdict == "flagged":
+            container.warning(f"Verdict: **FLAGGED FOR REVIEW** | Scam Score: `{score:.4f}`")
+        else:
+            container.error(f"Verdict: **REJECTED** | Scam Score: `{score:.4f}`")
+
+    if outcome == "scrape_failed":
+        container.error(f"{icon} {label} ({result.get('error')})")
+        return
+    if outcome in ("duplicate", "unsupported", "quota_exhausted"):
+        container.info(f"{icon} {label}")
+        return
+    if outcome == "extraction_failed":
+        container.error(f"{icon} {label}")
+        return
+    if outcome == "expired":
+        container.warning(f"{icon} {label} (deadline: {result.get('deadline_text')})")
+        return
+
+    structured = result.get("structured")
+    if structured:
+        _render_bursary_card(container, structured, result["url"])
+
+    if outcome == "dry_run":
+        container.caption(f"{icon} {label}")
+    elif outcome == "published":
+        container.caption(f"{icon} {label} — doc ID `{result.get('doc_id')}`")
+
+
+def _render_bursary_card(container, structured: dict, source_url: str):
+    """Readable, labeled view of one extracted bursary -- name, provider,
+    deadline and field up top, description below, both links clearly
+    separated (the original page we scraped vs. the real place to apply)."""
+    name = structured.get("name") or "(no name extracted)"
+    provider = structured.get("provider") or "Unknown provider"
+    field = structured.get("field") or "Not specified"
+    deadline = structured.get("deadline") or "Not specified"
+    description = structured.get("description") or "No description extracted."
+    apply_link = structured.get("link", "")
+
+    container.markdown("#### 🎓 " + name)
+
+    info_col1, info_col2, info_col3 = container.columns(3)
+    info_col1.markdown(f"**🏢 Provider**\n\n{provider}")
+    info_col2.markdown(f"**📚 Field of Study**\n\n{field}")
+    info_col3.markdown(f"**📅 Deadline**\n\n{deadline}")
+
+    container.markdown("**📝 Description**")
+    container.markdown(f"> {description}")
+
+    link_col1, link_col2 = container.columns(2)
+    link_col1.markdown("**🔗 Source Page (where we found it)**")
+    link_col1.markdown(f"[{source_url}]({source_url})")
+    link_col2.markdown("**🎯 Application Link (where a student should apply)**")
+    if apply_link:
+        display_link = apply_link if apply_link.startswith("http") else "https://" + apply_link
+        link_col2.markdown(f"[{apply_link}]({display_link})")
+    else:
+        link_col2.caption("⚠️ Not found on source page — needs manual review before publishing.")
+
+    with container.expander("Raw extracted JSON"):
+        container.json(structured)
+
+
 # --- Main run ----------------------------------------------------------
 if st.button("🚀 Run Pipeline", type="primary"):
     st.divider()
@@ -38,8 +134,6 @@ if st.button("🚀 Run Pipeline", type="primary"):
                data={"dry_run": dry_run_toggle, "limit": max_url_limit})
 
     with st.spinner("Crawling aggregator hubs for fresh bursary links..."):
-        # In live mode, skip URLs already in Firestore. In dry-run mode,
-        # allow re-testing on already-published URLs.
         discovered_urls = discover_urls(skip_existing=not dry_run_toggle)
 
     if not discovered_urls:
@@ -51,20 +145,12 @@ if st.button("🚀 Run Pipeline", type="primary"):
         test_batch = discovered_urls[:max_url_limit]
 
         col1, col2, col3, col4 = st.columns(4)
-
-        # FIX (was: `col1.metric(...)` called fresh inside the loop, which
-        # STACKED a new metric under the old one on every iteration —
-        # "Approved 0, Approved 1, Approved 2..." down the page).
-        # st.empty() creates a placeholder we can overwrite in place, so
-        # the four counters stay static at the top and tick up smoothly.
         approved_metric = col1.empty()
         flagged_metric = col2.empty()
         rejected_metric = col3.empty()
         processed_metric = col4.empty()
 
         counts = {"approved": 0, "flagged": 0, "rejected": 0, "total": 0}
-
-        # Draw the initial zeros
         approved_metric.metric("Approved", counts["approved"])
         flagged_metric.metric("Flagged", counts["flagged"])
         rejected_metric.metric("Rejected", counts["rejected"])
@@ -73,88 +159,23 @@ if st.button("🚀 Run Pipeline", type="primary"):
         for idx, url in enumerate(test_batch):
             st.markdown(f"### 📍 Item {idx+1}: `{url}`")
 
-            # Dedup check inside the batch too — discover_urls already did this
-            # in live mode, but re-check here in case the batch loop takes a
-            # while and something else pushed the same URL meanwhile.
-            if not dry_run_toggle and bursary_exists(url):
-                st.info("Already in Firestore — skipping.")
-                log_event("skip", f"Duplicate, already in Firestore: {url}", status="info")
-                continue
-
             with st.status(f"Processing URL {idx+1}/{len(test_batch)}...", expanded=True) as status:
-                st.write("🕷️ Scraping plain text & inline destination URLs...")
-                try:
-                    log_event("scrape", f"Scraping: {url}")
-                    scraped = scrape_bursary_page(url)
-                    log_event("scrape", f"Scraped OK: {url}", status="success")
-                except Exception as e:
-                    st.error(f"Scrape failed: {e}")
-                    log_event("scrape", f"Scrape failed for {url}: {e}", status="error")
-                    status.update(label="Scrape failed", state="error", expanded=True)
-                    continue
+                # The ENTIRE scrape -> classify -> extract -> publish chain
+                # happens inside this one call. Nothing is duplicated here.
+                result = process_one_url(url, dry_run=dry_run_toggle)
+                render_result(st, result)
 
-                st.write("🧠 Running ML Scam Risk Classifier...")
-                score = get_scam_probability(scraped["raw_text"])
-                verdict = get_verdict(score)
-                log_event("classify", f"Score {score:.4f} -> {verdict}", status="info",
-                           data={"url": url, "score": score, "verdict": verdict})
-
-                if verdict == "approved":
-                    st.success(f"Verdict: **APPROVED** | Scam Score: `{score:.4f}`")
-                    counts["approved"] += 1
-                elif verdict == "flagged":
-                    st.warning(f"Verdict: **FLAGGED FOR REVIEW** | Scam Score: `{score:.4f}`")
-                    counts["flagged"] += 1
+                if result["verdict"]:
+                    counts[result["verdict"]] += 1
+                    counts["total"] += 1
+                    label_state = "complete" if result["outcome"] in ("published", "dry_run", "rejected") else "error"
+                    status.update(
+                        label=f"Done: {result['verdict'].upper()} ({result['score']:.4f})",
+                        state=label_state, expanded=(label_state == "error"),
+                    )
                 else:
-                    st.error(f"Verdict: **REJECTED** | Scam Score: `{score:.4f}`")
-                    counts["rejected"] += 1
+                    status.update(label=f"Skipped: {result['outcome']}", state="error", expanded=True)
 
-                counts["total"] += 1
-
-                if verdict == "rejected":
-                    if not dry_run_toggle:
-                        log_rejected(scraped, score)
-                    log_event("reject", f"Rejected (score {score:.4f}): {url}", status="warning",
-                               data={"url": url, "score": score})
-                    status.update(label=f"Done: REJECTED ({score:.4f})", state="complete", expanded=False)
-                else:
-                    st.write("✨ Extracting structured JSON with Gemini...")
-                    log_event("extract", f"Extracting structured fields: {url}")
-                    structured = extract_fields(scraped["annotated_text"], scraped.get("direct_links", []))
-
-                    if not structured.get("name"):
-                        st.error("Extraction produced no usable data — skipping publish for this one.")
-                        log_event("extract", f"Extraction incomplete (no name found): {url}",
-                                   status="warning", data={"url": url})
-                        status.update(label="Extraction incomplete", state="error", expanded=True)
-                        continue
-
-                    log_event("extract", f"Extracted: {structured.get('name', url)}", status="success")
-
-                    direct_link = structured.get("link", "")
-                    st.markdown("#### 🎯 Extracted Bursary Details:")
-                    st.json(structured)
-
-                    if direct_link:
-                        display_link = direct_link if direct_link.startswith("http") else "https://" + direct_link
-                        st.markdown(f"👉 **Direct Application URL:** [{direct_link}]({display_link})")
-                    else:
-                        st.caption("⚠️ Direct link not found on source page — will need manual review.")
-
-                    if dry_run_toggle:
-                        log_event("publish", f"[DRY RUN] Would publish as {verdict}: {structured.get('name')}",
-                                   status="info")
-                        st.caption("🔒 Dry run — not written to Firestore.")
-                    else:
-                        doc_id = push_bursary(structured, verdict, score, url)
-                        log_event("publish", f"Pushed as {verdict}: {structured.get('name')}", status="success",
-                                   data={"doc_id": doc_id, "name": structured.get("name"),
-                                         "verdict": verdict, "score": score, "url": url})
-                        st.caption(f"✅ Pushed to Firestore — doc ID `{doc_id}`")
-
-                    status.update(label=f"Done: {verdict.upper()} ({score:.4f})", state="complete", expanded=False)
-
-            # Overwrite the placeholder counters in place — no stacking
             approved_metric.metric("Approved", counts["approved"])
             flagged_metric.metric("Flagged", counts["flagged"])
             rejected_metric.metric("Rejected", counts["rejected"])
