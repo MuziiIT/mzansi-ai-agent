@@ -1,223 +1,82 @@
-<<<<<<<<< Temporary merge branch 1
-Markdown
-# Mzansi Bursaries AI Agent 
-=========
-# Mzansi Bursaries Scraper & AI Pipeline — Change Log
->>>>>>>>> Temporary merge branch 2
+# Mzansi Bursaries AI Agent
 
-This document summarizes the debugging, fixes, and enhancements made to the bursary
-scraping and AI validation pipeline across this session, in the order they were made.
+An autonomous pipeline that finds South African bursary opportunities on the web,
+screens them for scams with a machine-learning classifier, extracts clean structured
+data with an LLM, and stages the results in Firestore for human review before they
+reach students.
 
----
+Built as a group project for BICT332 (Artificial Intelligence).
 
-<<<<<<<<< Temporary merge branch 1
-##  AI & Machine Learning Architecture
-=========
-## 1. Background
->>>>>>>>> Temporary merge branch 2
+## Why
 
-The system crawls bursary "directory" sites (e.g. `zabursaries.co.za`,
-`mybursaries.com`) to discover individual bursary postings, then follows each
-posting to find the **real, official application link** offered by the actual
-funding provider (a bank, corporate sponsor, government department, etc.) — not
-the directory site itself.
+Bursary listings are scattered across aggregator sites. Those sites mix real postings
+with SEO articles and adverts, and they rarely link straight to the sponsor's
+application page. Students also face fake bursary scams. This agent automates the
+search and puts a scam filter in front of everything it finds.
 
-Once a link is found, it's run through the existing AI pipeline:
+## How it works
 
 ```
-scraper.py → classifier.py (scam_classifier.joblib) → llm_extract.py (Gemini) → firestore_client.py
+discover.py ──► scraper.py ──► classifier.py ──► llm_extract.py ──► deadline_utils.py ──► firestore_client.py
+ sitemap crawl   page text +    scikit-learn      Gemini → strict     drop expired          staged in
+ + link resolve  link markers   scam score        JSON schema         listings              ai_bursaries
 ```
 
----
+| Stage | What it does |
+|---|---|
+| **Discovery** (`discover.py`) | Reads aggregator sitemaps, filters out guide articles and branding pages with regex and URL-depth rules, then resolves each posting to the sponsor's own application link using a thread pool. |
+| **Scraping** (`scraper.py`) | Fetches each page and builds two text versions: a clean one for the classifier and one with `[DIRECT_LINK: …]` markers for the LLM. Skips PDFs and binary content. |
+| **Scam screening** (`classifier.py`) | A trained scikit-learn text classifier scores each page: **approved** ≤ 0.30, **flagged** ≤ 0.60, **rejected** above that. Thresholds are configurable. |
+| **Extraction** (`llm_extract.py`) | Gemini returns a strict JSON object (name, provider, description, field, deadline, application link). Transient errors are retried with exponential backoff. A local daily quota tracker (`quota_tracker.py`) is checked *before* every call so runs never hammer a rate limit. If the LLM misses the link, a heuristic fallback picks one. |
+| **Validation** (`deadline_utils.py`) | Parses free-text deadlines into timezone-aware timestamps and drops expired listings. Covered by unit tests. |
+| **Storage** (`firestore_client.py`) | Writes to a separate `ai_bursaries` collection. Nothing reaches the live site until an admin approves it. Duplicate URLs are skipped. |
 
-<<<<<<<<< Temporary merge branch 1
-##  System Components
-=========
-## 2. `scraper.py` — Discovery & Extraction Fixes
->>>>>>>>> Temporary merge branch 2
+`ai_pipeline.py` holds the single `process_one_url()` engine. Both the command line and
+the Streamlit dashboard call it, so the logic lives in exactly one place.
 
-### 2.1 `extract_application_link()` — new function
-Finds the real "Apply Now" / application link on a bursary detail page, since the
-directory site almost never hosts the actual application itself.
+## Design decisions
 
-- Scores candidate `<a>` tags using a keyword list (`CTA_KEYWORDS`) and gives a
-  bonus to links pointing to an **external domain**, since the real application
-  link is expected to live elsewhere.
-- Ignores social media / junk domains (`IGNORED_DOMAINS`).
-- **Bug found & fixed:** the original keyword list only matched phrases like
-  `"apply"`, `"apply now"`, `"register"`. Real pages used different, unpredicted
-  wording:
-  - `"Application link portal"` (Sasol Bursary, mybursaries.com)
-  - `"complete an online application form"` (Old Mutual Bursary, mid-sentence,
-    not a button)
-  
-  Fixed by expanding `CTA_KEYWORDS` to include `"application"`, `"application
-  form"`, `"application link"`, `"application portal"`, `"online application"`,
-  `"portal"`, verified against the real fetched HTML of both pages.
+- **Safe by default.** `DRY_RUN` defaults to `true`; writing to the database needs an explicit `--live` flag or `DRY_RUN=false`.
+- **Human in the loop.** AI output is staged for admin review, not published directly. This also guards against prompt injection from scraped pages (for example, a malicious page planting a fake application link).
+- **Budget-aware LLM use.** Quota is checked before calling, and failed attempts count toward the budget.
+- **Observable runs.** Structured logs go to `logs/`, and each run's events are recorded in `pipeline_run_log.json`.
 
-### 2.2 `RELEVANT_PATH` regex — substring bug fixed
-The original regex `r"(bursar|scholar|fund|grant|apply|program|study|opportunity)"`
-had no word boundaries, so `"fund"` matched as a substring inside **"Fundi"** (a
-sponsor/platform brand name), incorrectly pulling in an unrelated page.
+## Tech stack
 
-Fixed with word-boundaried, more specific patterns:
-```python
-RELEVANT_PATH = re.compile(
-    r"\b(bursar(?:y|ies)|scholar(?:ship|ships)?|fund(?:ing)?|grant(?:s)?|"
-    r"apply|program(?:me)?|stud(?:y|ies)|opportunit(?:y|ies))\b",
-    re.IGNORECASE,
-)
+Python · scikit-learn · Google Gemini (`google-genai`) · Firebase Firestore · Streamlit ·
+BeautifulSoup / lxml · pytest
+
+## Getting started
+
+```bash
+git clone https://github.com/MuziiIT/mzansi-ai-agent.git
+cd mzansi-ai-agent
+python -m venv venv && venv\Scripts\activate      # Windows (use source venv/bin/activate on macOS/Linux)
+pip install -r requirements.txt
+
+cp .env.example .env    # then add your Gemini API key
 ```
 
-### 2.3 `GUIDE_ARTICLE_PATTERN` — new blacklist
-Directory sites publish SEO/keyword-targeted blog articles (e.g. "Where To Find
-Economics And Business Science Bursaries", "Your Bursary Guide") alongside real
-postings. These legitimately contain the word "bursary" so the keyword filter
-alone couldn't exclude them. Added a phrase blacklist to skip guide/how-to style
-content:
-```python
-GUIDE_ARTICLE_PATTERN = re.compile(
-    r"(where to (find|secure|apply|get)|how to (apply|find)|"
-    r"\btips\b|\bguide\b|list of|available in|top \d+)",
-    re.IGNORECASE,
-)
+Download a Firebase service-account key (Firebase Console → Project Settings →
+Service Accounts) and save it as `serviceAccountKey.json`, or point
+`SERVICE_ACCOUNT_PATH` at it. Both `.env` and the key file are gitignored.
+
+### Run
+
+```bash
+python ai_pipeline.py              # dry run: nothing is written to Firestore
+python ai_pipeline.py --live       # publish approved/flagged items to ai_bursaries
+streamlit run dashboard.py         # real-time dashboard (dry-run toggle in the sidebar)
+python -m pytest                   # tests
 ```
 
-### 2.4 URL path-depth filter — new
-Even after the above two fixes, one more false positive remained: `"Fundi |
-Bursaries Portal"` — a sitewide branding link. Its anchor text legitimately
-contains "Bursaries" (part of the site's own tagline, appended to every link on
-the site), so keyword filtering alone can't exclude it.
+> The dashboard has no authentication. It is meant to run locally and should not be
+> deployed publicly as-is.
 
-Fixed by requiring the candidate link's URL path to have **at least 2 segments**
-(e.g. `/engineering-bursaries/company-bursary/`), since real individual postings
-on these sites are nested under a category folder, while root-level pages
-(`/fundi/`, `/nsfas/`, `/bursary-guide/`) are single-segment info/branding pages.
+> `scam_classifier.joblib` is a pickled model. Only load model files you trust.
 
-### 2.5 `extract_internal_links()` — repurposed as level-2 discovery
-Unchanged in role, but now benefits from all three fixes above (2.2–2.4): it finds
-the individual bursary **detail pages** on a directory's listing page, filtering
-out guide articles, branding pages, and false keyword matches.
+## Team
 
-### 2.6 `crawl_programme_links()` — new function
-Given a list of detail-page URLs, fetches each one and runs
-`extract_application_link()` on it, returning the *company's own* application
-link for each posting — not the directory site's URL.
-
-### 2.7 `scrape_bursary_page()` — added (was missing)
-`ai_pipeline.py` was already importing this function, but it didn't exist in
-`scraper.py`. Added it: fetches a single detail page, returns `raw_text` (page
-text *plus* a list of `[anchor text](href)` pairs so the LLM extractor can see
-actual links, not just prose) and the heuristic `application_link`.
-
-### 2.8 `duckduckgo_search` → `ddgs`
-The `duckduckgo_search` package was renamed upstream to `ddgs`. Updated the
-import (`from ddgs import DDGS`) to remove the deprecation warning. Added `ddgs`
-and `lxml` (used but previously missing) to `requirements.txt`.
-
----
-
-<<<<<<<<< Temporary merge branch 1
-## Getting Started
-=========
-## 3. `run_automated_pipeline()` — wiring changes
->>>>>>>>> Temporary merge branch 2
-
-- Previously returned raw `internal_links` (the directory site's own URLs) for
-  display.
-- Now calls `crawl_programme_links()` on those internal links and returns
-  `programme_links` instead — a list of `{title, detail_page, provider_link}`
-  dicts pointing at the actual funding providers.
-
----
-
-## 4. `app.py` (Streamlit UI)
-
-- Displays `programme_links` (real company "Apply Now" buttons) instead of the
-  old `internal_links` (zabursaries' own URLs), per explicit request to stop
-  showing the directory site's links.
-- Updated the results metric, description text, and per-site results panel
-  accordingly.
-- Added a missing `import time` (used by `time.sleep(0.8)`, which would have
-  crashed on first run).
-
----
-
-## 5. `llm_extract.py` — fallback link support
-
-`extract_fields()` now accepts an optional `fallback_link` argument. If Gemini's
-JSON response comes back with an empty `"link"` field, the heuristic
-`application_link` found by the scraper is used instead, so a missing/failed LLM
-extraction doesn't silently drop the application URL.
-
-## 6. `ai_pipeline.py` — wiring for the fallback
-
-Passes `scraped["application_link"]` through as `fallback_link` when calling
-`extract_fields()`.
-
-<<<<<<<<< Temporary merge branch 1
- Usage
-Testing (Dry-Run Mode)
-It is highly recommended to test new target URLs before pushing data to the live database.
-=========
----
->>>>>>>>> Temporary merge branch 2
-
-## 7. Firestore schema alignment
-
-Compared the LLM's output schema against the **actual live Firestore document**
-structure and found a type mismatch:
-
-| Field | LLM prompt currently returns | Actual Firestore type |
-|---|---|---|
-| `deadline` | plain string (e.g. `"31 August 2026"`) | **Timestamp** |
-| `createdAt` | n/a (set by script) | Timestamp ✅ already correct |
-| `field` | string (e.g. `"All_field"`) | string ✅ matches |
-
-**Fix (in `firestore_client.py`):** parse the LLM's `deadline` string into a real
-Python `datetime` before writing, so `firebase-admin` converts it to a proper
-Firestore Timestamp on write instead of storing plain text:
-
-```python
-from dateutil import parser as date_parser
-
-def push_bursary(data: dict, status: str, scam_score: float, source_url: str):
-    deadline_str = data.get("deadline", "")
-    try:
-        data["deadline"] = date_parser.parse(deadline_str) if deadline_str else None
-    except (ValueError, TypeError):
-        data["deadline"] = None
-
-    doc = {
-        **data,
-        "source_url": source_url,
-        "status": status,
-        "scam_score": scam_score,
-        "createdAt": firestore.SERVER_TIMESTAMP,
-    }
-    db.collection("bursaries").add(doc)
-```
-
-Requires `python-dateutil` — added to `requirements.txt`.
-
-<<<<<<<<< Temporary merge branch 1
-Built for the BICT332  Group Project.
-=========
----
->>>>>>>>> Temporary merge branch 2
-
-## 8. Verification performed
-
-All fixes were tested against real, live-fetched HTML from `mybursaries.com`:
-
-- `https://mybursaries.com/` — only genuine bursary posts survive the filter (Sasol, Old Mutual); Coca-Cola learnership, pagination, tag and category links correctly excluded.
-- `https://mybursaries.com/post/sasol-bursary-2027.html` — correctly finds `https://www.sasolbursaries.com/portal/register/` from anchor text "Application link portal".
-- `https://mybursaries.com/post/old-mutual-accounting-bursary-2027.html` — correctly finds the Workday application URL from an inline sentence link, not a button.
-
-A synthetic mock replicating `zabursaries.co.za`'s structure (branding suffix "Bursaries Portal", `/fundi/` sponsor page, guide articles) was used to isolate the substring-matching bug and confirm the path-depth fix.
-
-## 7. Outstanding / not yet done
-
-- **`field` schema drift**: earlier prompt drafts showed `fields_of_study` as an array, but the live schema uses a single string. Confirm what the Flask front-end expects before the next LLM prompt revision.
-- **Deep-crawl cost**: fetching every detail page on a directory's listing page costs N+1 requests per site; `DEFAULT_LISTING_LIMIT=150` caps this but there is no per-site cap.
-- **Discovery-layer alternatives (RSS/category-queue/Scrapy)**: discussed, not implemented.
+- [MuziiIT](https://github.com/MuziiIT)
+- [jaydenmanca](https://github.com/jaydenmanca)
+- [lindelan1](https://github.com/lindelan1)
